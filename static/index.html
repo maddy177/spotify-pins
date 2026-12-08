@@ -51,6 +51,29 @@
         </select>
       </label>
 
+      <div class="field scope">
+        <span>Playlist scope</span>
+        <button class="scope-toggle" id="scope-toggle" aria-expanded="false" aria-controls="scope-panel">
+          <span class="scope-summary" id="scope-summary">All playlists</span>
+          <svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+        </button>
+        <div class="scope-panel" id="scope-panel" hidden>
+          <div class="scope-sets" id="scope-sets"></div>
+          <div class="scope-tools">
+            <button class="mini-btn" id="scope-all" title="Switch on the playlists shown below">All</button>
+            <button class="mini-btn" id="scope-none" title="Switch off the playlists shown below">None</button>
+            <button class="mini-btn" id="scope-invert" title="Flip the playlists shown below">Invert</button>
+          </div>
+          <input id="scope-filter" type="text" placeholder="Find a playlist" autocomplete="off">
+          <ul class="scope-list" id="scope-list"></ul>
+          <div class="scope-save">
+            <input id="scope-set-name" type="text" placeholder="Name this selection" maxlength="30" autocomplete="off">
+            <button class="mini-btn" id="scope-save">Save</button>
+          </div>
+          <p class="scope-hint" id="scope-hint"></p>
+        </div>
+      </div>
+
       <div class="field">
         <div class="tabs" role="tablist">
           <button class="tab active" id="tab-playlists" role="tab" aria-selected="true">Playlists</button>
@@ -127,6 +150,7 @@
   </div>
 
   <!-- Order matters: app.js first (the others use it), then Spotify's own player code last -->
+  <script src="/static/scope.js"></script>
   <script src="/static/app.js"></script>
   <script src="/static/sync.js"></script>
   <script src="/static/player.js"></script>

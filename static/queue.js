@@ -16,7 +16,8 @@ queueDrawer.innerHTML =
   `<div class="queue-head"><h3>Queue</h3>` +
   `<button class="queue-close" aria-label="Close queue">${ICONS.close}</button></div>` +
   `<div class="queue-body"></div>`;
-document.body.appendChild(queueDrawer);
+const appRoot = document.querySelector(".app");
+appRoot.appendChild(queueDrawer); // inside the page grid, so the song list can make room for it
 const queueBody = queueDrawer.querySelector(".queue-body");
 
 const toast = document.createElement("div");
@@ -169,6 +170,7 @@ let queuePoll = null;
 
 function openQueue() {
   queueDrawer.hidden = false;
+  appRoot.classList.add("queue-open"); // the page grows a third column
   queueToggle.classList.add("active");
   queueBody.innerHTML = `<p class="queue-empty">Loading…</p>`;
   fetchQueue();
@@ -178,6 +180,7 @@ function openQueue() {
 
 function closeQueue() {
   queueDrawer.hidden = true;
+  appRoot.classList.remove("queue-open");
   queueToggle.classList.remove("active");
   clearInterval(queuePoll);
   queuePoll = null;

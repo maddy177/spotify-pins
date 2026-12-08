@@ -869,20 +869,23 @@ select:focus {
   color: var(--green);
 }
 
-/* The panel that slides over the right side of the page */
+/* The queue panel. On a computer it sits in the page as a third column next to the
+   song list, which makes room for it (just like Spotify). */
 .queue-drawer {
-  position: fixed;
-  z-index: 90;
-  top: 8px;
-  right: 8px;
-  bottom: 100px; /* leaves room for the player bar */
-  width: 360px;
-  max-width: calc(100vw - 16px);
+  grid-column: 3;
+  grid-row: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  background: #181818;
+  background: var(--panel);
   border-radius: var(--radius);
-  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+/* With the queue open the page gets a third column, the same width (300px)
+   as the left one, so both sides are equal. */
+.app.queue-open {
+  grid-template-columns: 300px minmax(0, 1fr) 300px;
 }
 
 .queue-head {
@@ -1023,11 +1026,295 @@ select:focus {
   }
 }
 
+/* Not enough room for three columns: the queue floats over the page instead */
+@media (max-width: 1000px) {
+  .app.queue-open {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+  .queue-drawer {
+    position: fixed;
+    z-index: 90;
+    top: 8px;
+    right: 8px;
+    bottom: 100px; /* leaves room for the player bar */
+    width: 360px;
+    max-width: calc(100vw - 16px);
+    background: #181818;
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.6);
+  }
+}
+
 @media (max-width: 800px) {
+  .app.queue-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .queue-drawer {
     bottom: 180px; /* the player bar is taller on a phone */
   }
   .toast {
     bottom: 188px;
   }
+}
+/* ---------- Playlist scope ---------- */
+
+/* The sidebar may now scroll when the scope panel is open, but the
+   Playlists / Artists list underneath always keeps some room. */
+.sidebar {
+  overflow-y: auto;
+}
+
+.sidebar .field:last-child {
+  min-height: 220px;
+}
+
+.scope-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scope-toggle:hover {
+  border-color: #3a3a3a;
+}
+
+.scope-summary {
+  flex: 1;
+}
+
+.scope-toggle.filtered .scope-summary {
+  color: var(--green); /* a reminder that some playlists are switched off */
+}
+
+.scope-toggle .chev {
+  width: 20px;
+  height: 20px;
+  fill: var(--muted);
+}
+
+.scope-toggle[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+
+.scope-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 6px;
+  background: #181818;
+}
+
+.scope-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.mini-btn {
+  padding: 4px 12px;
+  border: 1px solid #3a3a3a;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mini-btn:hover {
+  border-color: var(--text);
+}
+
+.scope-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.scope-item {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 6px;
+}
+
+.scope-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.scope-item label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+
+.scope-item input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  display: grid;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1.5px solid #6a6a6a;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.scope-item input[type="checkbox"]:checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.scope-item input[type="checkbox"]:checked::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  margin-top: -2px;
+  border-left: 2px solid #000;
+  border-bottom: 2px solid #000;
+  transform: rotate(-45deg);
+}
+
+.scope-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.scope-item input:checked ~ .scope-name {
+  color: var(--text);
+}
+
+.scope-count {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #7f7f7f;
+}
+
+.scope-only {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.scope-item:hover .scope-only,
+.scope-only:focus-visible {
+  opacity: 1;
+}
+
+.scope-only:hover {
+  color: var(--green);
+}
+
+.scope-empty {
+  padding: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.scope-save {
+  display: flex;
+  gap: 6px;
+}
+
+.scope-save input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.scope-hint {
+  min-height: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.scope-hint:empty {
+  display: none;
+}
+
+/* Saved selections */
+.scope-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.scope-sets:empty {
+  display: none;
+}
+
+.set-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #3a3a3a;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.set-chip.active {
+  border-color: var(--green);
+}
+
+.set-apply,
+.set-delete {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.set-apply {
+  padding: 4px 4px 4px 12px;
+}
+
+.set-apply span {
+  margin-left: 6px;
+  color: #7f7f7f;
+}
+
+.set-delete {
+  padding: 4px 10px 4px 4px;
+  color: var(--muted);
+}
+
+.set-delete:hover {
+  color: #ff6b6b;
+}
+
+/* Playlists that are switched off appear dimmed in the Playlists tab */
+.playlist-list li.excluded {
+  opacity: 0.45;
 }

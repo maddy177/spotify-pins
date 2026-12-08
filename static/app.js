@@ -102,6 +102,7 @@ function buildSongList() {
     let apps = song.playlists;
     if (mode === "me") apps = apps.filter((p) => p.by_me);
     else if (mode === "others") apps = apps.filter((p) => !p.by_me);
+    apps = apps.filter((p) => scopeAllows(p.id)); // only playlists that are switched on
     if (selectedPlaylist) apps = apps.filter((p) => p.id === selectedPlaylist);
     if (apps.length === 0) continue;
 
@@ -189,9 +190,14 @@ function update() {
     ` · last synced ${formatDateTime(data.synced_at)}`;
 
   // The list itself
+  const everythingOff = data.playlists.length > 0 && data.playlists.every((p) => !scopeAllows(p.id));
   rowsBox.innerHTML = list.length
     ? list.map(renderRow).join("")
-    : showMessage("No songs match these filters.");
+    : showMessage(
+        everythingOff
+          ? "Every playlist is switched off. Tick some under Playlist scope."
+          : "No songs match these filters."
+      );
   rowsBox.scrollTop = 0;
   lastRenderAt = performance.now();
 
@@ -208,9 +214,15 @@ function renderPlaylistList() {
   const items = [{ id: "", name: "All playlists" }, ...data.playlists];
   playlistList.innerHTML = items
     .map(
-      (p) =>
-        `<li data-id="${escapeHtml(p.id)}" title="${escapeHtml(p.name)}"` +
-        `${p.id === selectedPlaylist ? ' class="active"' : ""}>${escapeHtml(p.name)}</li>`
+      (p) => {
+        const classes = [];
+        if (p.id === selectedPlaylist) classes.push("active");
+        if (p.id && !scopeAllows(p.id)) classes.push("excluded"); // switched off in Playlist scope
+        return (
+          `<li data-id="${escapeHtml(p.id)}" title="${escapeHtml(p.name)}"` +
+          `${classes.length ? ` class="${classes.join(" ")}"` : ""}>${escapeHtml(p.name)}</li>`
+        );
+      }
     )
     .join("");
 }
@@ -227,7 +239,7 @@ function renderArtistList() {
   const counts = new Map();
   for (const song of data.songs) {
     const visible = song.playlists.some(
-      (p) => mode === "all" || (mode === "me" ? p.by_me : !p.by_me)
+      (p) => scopeAllows(p.id) && (mode === "all" || (mode === "me" ? p.by_me : !p.by_me))
     );
     if (!visible) continue;
     for (const a of song.artist_list || []) {
@@ -288,6 +300,7 @@ function setSelection({ playlist = "", artist = "" }) {
 
 // Used by the sidebar AND by the popup: jump into one playlist
 function selectPlaylist(id) {
+  if (id) includeInScope(id); // opening a playlist that was switched off switches it back on
   setSelection({ playlist: id });
 }
 
@@ -360,6 +373,7 @@ sortSelect.addEventListener("change", update);
 addedBySelect.addEventListener("change", () => {
   update();
   renderArtistList(); // the counts next to each artist depend on this filter
+  renderScope();      // ...and so do the song counts in the Playlist scope panel
 });
 
 tabPlaylists.addEventListener("click", () => showTab("playlists"));
@@ -439,6 +453,7 @@ async function loadData() {
   // If what you had selected no longer exists (e.g. you deleted that playlist), reset it
   if (selectedPlaylist && !data.playlists.some((p) => p.id === selectedPlaylist)) selectedPlaylist = "";
   if (selectedArtist && !artistNames.has(selectedArtist)) selectedArtist = "";
+  pruneScope(); // forget switched-off playlists that no longer exist
 }
 
 // Called by sync.js when a sync has finished
@@ -446,6 +461,7 @@ async function refreshAfterSync() {
   await loadData();
   renderPlaylistList();
   renderArtistList();
+  renderScope();
   update();
 }
 
@@ -461,6 +477,7 @@ async function init() {
   }
   renderPlaylistList();
   renderArtistList();
+  renderScope();
   update();
 }
 
