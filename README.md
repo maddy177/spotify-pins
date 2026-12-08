@@ -142,7 +142,7 @@ spotify-pins/
 │   ├── player.js      Playback, controls, previous / repeat logic
 │   ├── queue.js       "Add to queue" and the queue panel
 │   └── favicon.*, icon-*.png   Logo and icons
-├── docs/              Screenshot, logo, social preview image
+├── docs/              Logo and the image GitHub shows when the repo is shared
 └── experiments/       Earlier steps and the first Streamlit prototype
 ```
 
