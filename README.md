@@ -201,6 +201,7 @@ Everything stays on your computer. The only network traffic goes to Spotify. The
 - `python server.py` runs the server in developer mode: it restarts itself when you save a Python file. `run.bat` (which runs `run.py`) does not. After changing a **Python** file, restart the server. After changing a file in `static/`, just press `Ctrl + F5`.
 - There are no automated tests yet.
 - A change that adds a database column or table needs one `python sync.py` afterwards.
+- The song list only draws the rows you can see (about 20 of them), so a list of thousands of songs stays smooth. Every row is exactly 56px tall. If you change the row height in `style.css`, change `ROW_HEIGHT` in `static/app.js` to match.
 
 ## Ideas, not built yet
 

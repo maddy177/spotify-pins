@@ -45,6 +45,19 @@ CREATE TABLE IF NOT EXISTS song_artists (
 """
 
 
+def pick_cover(images):
+    """Spotify lists several sizes of a cover (usually 640, 300 and 64 pixels wide).
+    The list only shows 40px covers, so keep the smallest one that is still sharp:
+    about 15 times less to download than the 300px version."""
+    if not images:
+        return None
+    sized = [i for i in images if i.get("width")]
+    if sized:
+        sharp = [i for i in sized if i["width"] >= 56] or sized
+        return min(sharp, key=lambda i: i["width"])["url"]
+    return images[-1]["url"]  # no sizes given: the biggest is listed first, so the last is the smallest
+
+
 def run_sync(sp, progress=None):
     """Fetch every playlist you own from Spotify and rebuild the database.
 
@@ -90,14 +103,8 @@ def run_sync(sp, progress=None):
                     skipped_local += 1
                     continue
 
-                # Cover art: Spotify lists several sizes, [1] is the ~300px one
-                images = (song.get("album") or {}).get("images") or []
-                if len(images) >= 2:
-                    image_url = images[1]["url"]
-                elif images:
-                    image_url = images[0]["url"]
-                else:
-                    image_url = None
+                # Cover art: keep the small version (the list shows 40px covers)
+                image_url = pick_cover((song.get("album") or {}).get("images") or [])
 
                 songs[song["id"]] = (
                     song["id"],

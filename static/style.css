@@ -195,6 +195,7 @@ select:focus {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-anchor: none; /* we redraw the rows ourselves while you scroll */
 }
 
 .rows .row {

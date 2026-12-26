@@ -142,7 +142,7 @@ function renderRow({ song, apps, latest }) {
       ? `<button class="more" data-song="${escapeHtml(song.id)}" aria-expanded="false">+${extra} more</button>`
       : "";
   const cover = song.image
-    ? `<img class="cover" src="${escapeHtml(song.image)}" alt="" width="40" height="40" loading="lazy">`
+    ? `<img class="cover" src="${escapeHtml(song.image)}" alt="" width="40" height="40" loading="lazy" decoding="async">`
     : `<div class="cover" style="background:#2a2a2a"></div>`;
 
   return `
@@ -166,6 +166,54 @@ function renderRow({ song, apps, latest }) {
       <div class="cell date">${formatDate(latest)}</div>
     </div>`;
 }
+
+// ---------- Drawing only the rows you can see ----------
+// A list of 2,000 songs would be 40,000 page elements, which makes scrolling choppy.
+// So only the rows on screen (plus a few spare above and below) exist in the page.
+// Empty "spacers" above and below keep the scrollbar the right size.
+const ROW_HEIGHT = 56;   // must match ".rows .row { height: 56px }" in style.css
+const ROW_BUFFER = 12;   // spare rows drawn above and below the visible ones
+const ROW_MARGIN = 4;    // redraw when you get this close to the edge of what is drawn
+let drawnStart = 0;      // which rows of currentList are in the page right now
+let drawnEnd = 0;
+let showingRows = false; // true while the list (and not a message) is on screen
+
+function drawRowWindow(force = false) {
+  if (!showingRows) return;
+  const total = currentList.length;
+  const first = Math.floor(rowsBox.scrollTop / ROW_HEIGHT);
+  const last = Math.ceil((rowsBox.scrollTop + rowsBox.clientHeight) / ROW_HEIGHT);
+
+  // Still comfortably inside the rows that are drawn? Then there is nothing to do.
+  const lowOk = drawnStart === 0 || first >= drawnStart + ROW_MARGIN;
+  const highOk = drawnEnd >= total || last <= drawnEnd - ROW_MARGIN;
+  if (!force && lowOk && highOk) return;
+
+  drawnStart = Math.max(0, first - ROW_BUFFER);
+  drawnEnd = Math.min(total, last + ROW_BUFFER);
+  rowsBox.innerHTML =
+    `<div style="height:${drawnStart * ROW_HEIGHT}px"></div>` +
+    currentList.slice(drawnStart, drawnEnd).map(renderRow).join("") +
+    `<div style="height:${(total - drawnEnd) * ROW_HEIGHT}px"></div>`;
+
+  // The playing song might have just scrolled into view
+  if (typeof markPlayingRow === "function") markPlayingRow();
+}
+
+let rowDrawQueued = false;
+rowsBox.addEventListener(
+  "scroll",
+  () => {
+    if (rowDrawQueued) return;
+    rowDrawQueued = true;
+    requestAnimationFrame(() => {
+      rowDrawQueued = false;
+      drawRowWindow();
+    });
+  },
+  { passive: true }
+);
+window.addEventListener("resize", () => drawRowWindow(true));
 
 // ---------- Step 3: filter, sort, draw ----------
 function update() {
@@ -191,14 +239,17 @@ function update() {
 
   // The list itself
   const everythingOff = data.playlists.length > 0 && data.playlists.every((p) => !scopeAllows(p.id));
-  rowsBox.innerHTML = list.length
-    ? list.map(renderRow).join("")
-    : showMessage(
-        everythingOff
-          ? "Every playlist is switched off. Tick some under Playlist scope."
-          : "No songs match these filters."
-      );
+  showingRows = list.length > 0;
   rowsBox.scrollTop = 0;
+  if (showingRows) {
+    drawRowWindow(true);
+  } else {
+    rowsBox.innerHTML = showMessage(
+      everythingOff
+        ? "Every playlist is switched off. Tick some under Playlist scope."
+        : "No songs match these filters."
+    );
+  }
   lastRenderAt = performance.now();
 
   // If a song is playing, highlight its row again after the redraw
