@@ -42,7 +42,7 @@ Spotify Pins pulls every playlist you own into one list. Each song appears **onc
 
 **Keep it fresh**
 - **Sync library** button in the page (with progress), or `python sync.py` in a terminal. Syncing never stops the music.
-- Windows launcher (`run.bat`) that starts the server and opens the app in its own window.
+- Windows launcher (`run.bat`) that opens the app in its own window, plus an optional background mode that starts the server silently when you log in to Windows.
 
 ## How it works
 
@@ -86,7 +86,25 @@ It was built and tested on Windows with Chrome. The Python and web parts should 
 
 ### Daily use
 
-Double-click `run.bat`. It starts the server in a minimized window and opens the app in its own Chrome window (no tabs or address bar). To use Edge instead, change `set BROWSER=chrome` to `set BROWSER=msedge` inside the file. Closing the app window does **not** stop the server; close the minimized "Spotify Pins server" window for that. After you change playlists in Spotify, press **Sync library** in the page.
+Double-click `run.bat`. If the server isn't running yet, it starts one (in a minimized window) and then opens the app in its own Chrome window (no tabs or address bar). To use Edge instead, change `set BROWSER=chrome` to `set BROWSER=msedge` inside the file. Closing the app window does **not** stop the server. After you change playlists in Spotify, press **Sync library** in the page.
+
+### Running in the background (optional)
+
+The server can start by itself, invisibly, every time you log in to Windows. Then the app is always ready and there is no black window.
+
+1. Double-click `start-silent.vbs` once to start the server now. Nothing seems to happen, which is the point. Open <http://127.0.0.1:5050> to check.
+2. To start it at every login, open PowerShell in the project folder and run:
+   ```
+   $startup = [Environment]::GetFolderPath("Startup")
+   $link = (New-Object -ComObject WScript.Shell).CreateShortcut("$startup\Spotify Pins server.lnk")
+   $link.TargetPath = "$env:WINDIR\System32\wscript.exe"
+   $link.Arguments = '"' + (Resolve-Path .\start-silent.vbs).Path + '"'
+   $link.WorkingDirectory = (Get-Location).Path
+   $link.Save()
+   ```
+3. To stop the server, double-click `stop-server.bat`. To stop it starting at login, delete `Spotify Pins server` from the folder that opens when you press `Win + R` and type `shell:startup`.
+
+If something goes wrong, read `server.log` in the project folder.
 
 ### Updating
 
@@ -129,8 +147,10 @@ spotify-pins/
 ├── sync.py            Downloads your playlists from Spotify into spotify_pins.db
 ├── spotify_auth.py    Login settings (the permissions list), shared by everything
 ├── login.py           One-time login helper
-├── run.py             Starts the server quietly (used by run.bat)
-├── run.bat            Windows launcher: starts the server, opens the app window
+├── run.py             Starts the server quietly (used by run.bat and start-silent.vbs)
+├── run.bat            Windows launcher: opens the app window (starts the server first if needed)
+├── start-silent.vbs   Starts the server in the background, with no window
+├── stop-server.bat    Stops the server, however it was started
 ├── requirements.txt   Python packages
 ├── .env.example       Template for your Spotify keys (copy it to .env)
 ├── static/            The web page, with no build step
@@ -146,7 +166,7 @@ spotify-pins/
 └── experiments/       Earlier steps and the first Streamlit prototype
 ```
 
-Created on your machine but never uploaded (they are in `.gitignore`): `.env` (your keys), `.cache` (your login token), `spotify_pins.db` (your library).
+Created on your machine but never uploaded (they are in `.gitignore`): `.env` (your keys), `.cache` (your login token), `spotify_pins.db` (your library), `server.log` (what the background server printed).
 
 The scripts in `static/` must load in this order: `scope.js`, `app.js`, `sync.js`, `player.js`, `queue.js`, then Spotify's player script. `index.html` already does this.
 
@@ -194,11 +214,14 @@ Everything stays on your computer. The only network traffic goes to Spotify. The
 | Sync fails right away | Run `python login.py` again, then retry |
 | `WinError 10013` during login | Windows blocked the port. Pick another, and change it in both `.env` and the Spotify dashboard |
 | `run.bat` opens nothing | Look at the minimized "Spotify Pins server" window for the error message |
-| `Address already in use` | A server is already running. Close the other one |
+| The app window says it can't connect | The server isn't running. Double-click `start-silent.vbs` (or `run.bat`). If it still fails, read `server.log` |
+| A dialog says Windows cannot find `pythonw` | Python's folder isn't on your PATH. Reinstall Python with "Add to PATH" ticked, or put the full path to `pythonw.exe` in `start-silent.vbs` |
+| `Address already in use` | A server is already running (maybe the background one). Double-click `stop-server.bat`, then start again |
 
 ## Developing
 
-- `python server.py` runs the server in developer mode: it restarts itself when you save a Python file. `run.bat` (which runs `run.py`) does not. After changing a **Python** file, restart the server. After changing a file in `static/`, just press `Ctrl + F5`.
+- `python server.py` runs the server in developer mode: it restarts itself when you save a Python file. `run.bat` and the background server (both run `run.py`) do not. After changing a **Python** file, restart the server. After changing a file in `static/`, just press `Ctrl + F5`.
+- If the background server is running, run `stop-server.bat` before using `python server.py` (they both want port 5050), and start the background one again afterwards.
 - There are no automated tests yet.
 - A change that adds a database column or table needs one `python sync.py` afterwards.
 - The song list only draws the rows you can see (about 20 of them), so a list of thousands of songs stays smooth. Every row is exactly 56px tall. If you change the row height in `style.css`, change `ROW_HEIGHT` in `static/app.js` to match.
