@@ -553,6 +553,7 @@ window.onSpotifyWebPlaybackSDKReady = () => {
   sdkPlayer = new Spotify.Player({
     name: "Spotify Pins",
     volume: volume / 100,
+    enableMediaSession: true, // lets keyboard media keys and Windows' media pop-up control the music
     getOAuthToken: async (giveToken) => {
       try {
         giveToken(await getToken());
